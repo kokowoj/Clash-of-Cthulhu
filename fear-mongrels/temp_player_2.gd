@@ -16,5 +16,6 @@ func _configure_controls() -> void:
 
 	punch_action = "p2_light_punch"
 	kick_action = "p2_light_kick"
+	heavy_punch_action = "p2_heavy_punch"
 
 	block_action = "p2_block"

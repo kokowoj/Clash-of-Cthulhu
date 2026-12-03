@@ -18,6 +18,9 @@ signal defeated
 @export var max_health: int = 1000
 @export var punch_damage: int = 75
 @export var kick_damage: int = 100
+@export var heavy_punch_damage: int = 150
+@export var heavy_punch_first_frame: int = 6
+@export var heavy_punch_last_frame: int = 8
 
 # Attack hitbox settings
 @export var punch_hitbox_size: Vector2 = Vector2(300, 140)
@@ -68,6 +71,7 @@ var right_action: String = ""
 var jump_action: String = ""
 var punch_action: String = ""
 var kick_action: String = ""
+var heavy_punch_action: String = ""
 var block_action: String = ""
 
 var attack_sound: AudioStreamPlayer
@@ -103,6 +107,7 @@ var hit_reaction_left: float = 0.0
 
 func _ready() -> void:
 	_configure_controls()
+	add_to_group("combat_fighters")
 
 	health = max_health
 
@@ -120,7 +125,6 @@ func _ready() -> void:
 
 
 func _configure_controls() -> void:
-	# Individual fighter scripts provide their own controls
 	pass
 
 
@@ -172,7 +176,10 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# Check blocking input
+	if not is_attacking:
+		_face_opponent()
+		_update_hitbox_direction()
+
 	_handle_block_input()
 
 	# Prevent movement and attacks while blocking
@@ -193,10 +200,6 @@ func _physics_process(delta: float) -> void:
 
 	velocity.x = direction * speed
 
-	# Face the movement direction
-	if direction != 0:
-		animated_sprite.flip_h = direction < 0
-
 	_update_hitbox_direction()
 
 	# Jump
@@ -205,7 +208,7 @@ func _physics_process(delta: float) -> void:
 	and not is_attacking:
 		velocity.y = jump_velocity
 
-	# Punch
+	# Light punch
 	if Input.is_action_just_pressed(punch_action) \
 	and not is_attacking:
 		_start_attack(
@@ -214,7 +217,17 @@ func _physics_process(delta: float) -> void:
 			"punch"
 		)
 
-	# Kick
+	# Heavy punch
+	elif not heavy_punch_action.is_empty() \
+	and Input.is_action_just_pressed(heavy_punch_action) \
+	and not is_attacking:
+		_start_attack(
+			"heavy_punch",
+			heavy_punch_damage,
+			"punch"
+		)
+
+	# Light kick
 	elif Input.is_action_just_pressed(kick_action) \
 	and not is_attacking:
 		_start_attack(
@@ -223,7 +236,6 @@ func _physics_process(delta: float) -> void:
 			"kick"
 		)
 
-	# Choose the appropriate visual animation
 	if not is_attacking:
 
 		# Display brief hit reactions during recovery
@@ -233,8 +245,14 @@ func _physics_process(delta: float) -> void:
 		elif not is_on_floor():
 			change_animation("jump")
 
+		# Choose forward or backward walking
 		elif direction != 0:
-			change_animation("walk")
+			var facing: float = -1.0 if animated_sprite.flip_h else 1.0
+
+			if direction * facing < 0.0:
+				change_animation("walk_back")
+			else:
+				change_animation("walk")
 
 		else:
 			change_animation("idle")
@@ -246,6 +264,35 @@ func _physics_process(delta: float) -> void:
 	# Check for damage during active attack frames
 	if is_attacking:
 		_check_attack_hit()
+
+
+# Face other fighter in the arena
+
+func _face_opponent() -> void:
+	var opponent: Node2D = null
+	var closest_distance: float = INF
+
+	for fighter in get_tree().get_nodes_in_group("combat_fighters"):
+		if fighter == self or not fighter is Node2D:
+			continue
+
+		var distance: float = global_position.distance_squared_to(
+			fighter.global_position
+		)
+
+		if distance < closest_distance:
+			closest_distance = distance
+			opponent = fighter
+
+	if opponent == null:
+		return
+
+	var horizontal_distance: float = (
+		opponent.global_position.x - global_position.x
+	)
+
+	if absf(horizontal_distance) > 1.0:
+		animated_sprite.flip_h = horizontal_distance < 0.0
 
 
 # Combat timers
@@ -266,7 +313,7 @@ func _update_combat_timers(delta: float) -> void:
 		0.0
 	)
 
-	# Require the player to release the block key
+	# Require player to release block key
 	if not Input.is_action_pressed(block_action):
 		block_requires_release = false
 
@@ -346,7 +393,7 @@ func _end_block() -> void:
 		block_cooldown_duration
 	)
 
-	# A held key cannot automatically start another block
+	# held key cannot automatically start another block
 	block_requires_release = Input.is_action_pressed(
 		block_action
 	)
@@ -383,7 +430,7 @@ func _play_attack_sound(
 		return
 
 	match animation_name:
-		"light_punch":
+		"light_punch", "heavy_punch":
 			attack_sound.stream = PUNCH_SOUND
 
 		"light_kick":
@@ -409,7 +456,6 @@ func _update_hitbox_direction() -> void:
 		-1.0 if animated_sprite.flip_h else 1.0
 	)
 
-	# Align attacks with the fighter's existing hurtbox
 	var hurtbox_center: Vector2 = to_local(
 		hurtbox_shape.global_position
 	)
@@ -438,7 +484,6 @@ func _check_attack_hit() -> void:
 	if not is_attacking:
 		return
 
-	# Check the active attack animation frames
 	var frame_count: int = (
 		animated_sprite.sprite_frames.get_frame_count(
 			animated_sprite.animation
@@ -458,13 +503,25 @@ func _check_attack_hit() -> void:
 		frame_count - 1
 	)
 
+	if animated_sprite.animation == "heavy_punch":
+		first_active_frame = clampi(
+			heavy_punch_first_frame,
+			0,
+			frame_count - 1
+		)
+
+		last_active_frame = clampi(
+			heavy_punch_last_frame,
+			first_active_frame,
+			frame_count - 1
+		)
+
 	if animated_sprite.frame < first_active_frame:
 		return
 
 	if animated_sprite.frame > last_active_frame:
 		return
 
-	# Query the attack shape at its current position
 	var query = PhysicsShapeQueryParameters2D.new()
 
 	query.shape = attack_rectangle
@@ -505,7 +562,7 @@ func _check_attack_hit() -> void:
 		if not target.is_physics_processing():
 			continue
 
-		# Only allow one successful contact per attack
+		# allow one successful contact per attack
 		attack_has_hit = true
 
 		target.take_damage(
@@ -554,7 +611,6 @@ func take_damage(
 
 	health_changed.emit(health)
 
-	# Handle knockout
 	if health == 0:
 		_cancel_attack()
 
@@ -569,14 +625,12 @@ func take_damage(
 		defeated.emit()
 		return
 
-	# Replay the reaction when hit during an existing stun
 	if is_stunned:
 		_play_hit_reaction(attack_type)
 
-		# Do not restart the full stun timer
 		return
 
-	# Show a brief reaction during recovery
+	# reaction during recovery
 	if stun_recovery_left > 0.0:
 		_cancel_attack()
 
@@ -584,10 +638,9 @@ func take_damage(
 
 		_play_hit_reaction(attack_type)
 
-		# Do not disable movement or new attack inputs
 		return
 
-	# Apply a normal stun
+	# normal stun
 	_enter_stun(attack_type)
 
 
@@ -603,10 +656,10 @@ func _set_stun_animation(
 func _play_hit_reaction(
 	attack_type: String
 ) -> void:
-	# Choose the correct punch or kick reaction
+	# Choose punch or kick reaction
 	_set_stun_animation(attack_type)
 
-	# Restart the animation even if it is already selected
+	# Restart animation 
 	animated_sprite.stop()
 
 	animated_sprite.play(stun_animation)
@@ -686,7 +739,7 @@ func change_animation(
 
 func _update_sprite_position() -> void:
 	match animated_sprite.animation:
-		"walk":
+		"walk", "walk_back":
 			animated_sprite.position.y = walk_position_y
 
 		"block":
@@ -713,7 +766,8 @@ func _on_animation_finished() -> void:
 		return
 
 	if animated_sprite.animation == "light_punch" \
-	or animated_sprite.animation == "light_kick":
+	or animated_sprite.animation == "light_kick" \
+	or animated_sprite.animation == "heavy_punch":
 		is_attacking = false
 		attack_has_hit = false
 
