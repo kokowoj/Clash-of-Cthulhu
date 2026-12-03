@@ -51,13 +51,10 @@ func _ready() -> void:
 	if get_tree().has_meta("victory_winner"):
 		get_tree().remove_meta("victory_winner")
 
-	# Configure the victory artwork and text
 	_setup_winner()
 
-	# Apply the existing menu button style
 	_setup_buttons()
 
-	# Prepare menu audio
 	_setup_audio()
 
 
@@ -84,7 +81,7 @@ func _setup_player_1() -> void:
 
 	background.modulate = Color.WHITE
 
-	# Preserve the original victory artwork and layout
+	# Blue Dagon artwork
 	winner_artwork.show()
 
 
@@ -96,31 +93,16 @@ func _setup_player_2() -> void:
 		PLAYER_2_RED
 	)
 
-	# Give the existing background a darker alternate tint
+	# alternate background tint
 	background.modulate = Color("#D9A5A5")
 
 	if player_2_victory_texture != null:
+		# Use the finalized Red Dagon artwork
 		winner_artwork.texture = player_2_victory_texture
 
-		# Position the temporary red Dagon splash
-		winner_artwork.set_anchors_and_offsets_preset(
-			Control.PRESET_TOP_LEFT
-		)
-
-		winner_artwork.position = Vector2(45, 80)
-		winner_artwork.size = Vector2(1290, 620)
-
-		winner_artwork.expand_mode = (
-			TextureRect.EXPAND_IGNORE_SIZE
-		)
-
-		winner_artwork.stretch_mode = (
-			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		)
-
 		winner_artwork.show()
+
 	else:
-		# Avoid showing the wrong character as the winner
 		winner_artwork.hide()
 
 		push_warning(
@@ -203,7 +185,7 @@ func _prepare_navigation(
 
 	_play_select_sound()
 
-	# Keep the selected button text white
+	# Keep selected button text white
 	selected_button.add_theme_color_override(
 		"font_disabled_color",
 		Color.WHITE
@@ -227,7 +209,7 @@ func _on_rematch_pressed() -> void:
 
 	AudioManager.stop_music()
 
-	# Play the existing start match announcement
+	# Play existing start match announcement
 	await AudioManager.play_start_match()
 
 	# Load a fresh match
