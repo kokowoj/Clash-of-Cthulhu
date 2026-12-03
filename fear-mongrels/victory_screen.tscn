@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://cuj4mnler1l1o" path="res://victory_screen.gd" id="1_ed3bb"]
 [ext_resource type="Texture2D" uid="uid://ct6dalurc5kse" path="res://art/victory/victoryscreendagonbg.png" id="1_qyds8"]
-[ext_resource type="Texture2D" uid="uid://dlqkjpiuybmmr" path="res://art/dagon/dagoniconalt.png" id="2_hvtdh"]
-[ext_resource type="Texture2D" uid="uid://cj52d4etrkwjn" path="res://art/victory/victoryscreendagon.png" id="2_r8dr5"]
+[ext_resource type="Texture2D" uid="uid://bgt8ojk1sjbvb" path="res://art/dagon/victoryscreendagonaltpolished.png" id="2_hvtdh"]
 [ext_resource type="Texture2D" uid="uid://bebi4xttdyot0" path="res://art/victory/victoryscreentextbox.png" id="3_r8dr5"]
 [ext_resource type="FontFile" uid="uid://cjxh1mnvxyvra" path="res://fonts/DRAGON HUNTER.otf" id="3_rax26"]
+[ext_resource type="Texture2D" uid="uid://duy0yd8umalfp" path="res://art/dagon/victoryscreendagonpolished.png" id="4_hvtdh"]
 [ext_resource type="FontFile" uid="uid://c16jxkc48qu2c" path="res://fonts/Alice_in_Wonderland_3.ttf" id="4_ik8t4"]
 [ext_resource type="FontFile" uid="uid://dlswgvvukub0m" path="res://fonts/Deutsch.ttf" id="6_n5yoo"]
 
@@ -32,6 +32,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -1.0
+offset_bottom = -1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ed3bb")
@@ -57,16 +59,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_r8dr5")
+texture = ExtResource("4_hvtdh")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="WinnerName" type="Label" parent="." unique_id=1665995153]
 layout_mode = 0
 offset_left = 1390.0
-offset_top = 110.0
-offset_right = 1870.0
-offset_bottom = 290.0
+offset_top = 40.0
+offset_right = 1890.0
+offset_bottom = 220.0
 theme_override_fonts/font = SubResource("FontVariation_r8dr5")
 theme_override_font_sizes/font_size = 150
 text = "DAGON"
@@ -75,10 +77,10 @@ vertical_alignment = 1
 
 [node name="WinsLabel" type="Label" parent="." unique_id=1747057197]
 layout_mode = 0
-offset_left = 1390.0
-offset_top = 300.0
-offset_right = 1870.0
-offset_bottom = 520.0
+offset_left = 1395.0
+offset_top = 196.0
+offset_right = 1875.0
+offset_bottom = 416.0
 theme_override_fonts/font = SubResource("FontVariation_rax26")
 theme_override_font_sizes/font_size = 180
 text = "WINS"
@@ -87,10 +89,10 @@ vertical_alignment = 1
 
 [node name="PlayerLabel" type="Label" parent="." unique_id=521309427]
 layout_mode = 0
-offset_left = 1390.0
-offset_top = 525.0
-offset_right = 1870.0
-offset_bottom = 585.0
+offset_left = 1403.0
+offset_top = 374.0
+offset_right = 1883.0
+offset_bottom = 434.0
 theme_override_colors/font_color = Color(0.39607844, 0.8745098, 0.4862745, 1)
 theme_override_fonts/font = SubResource("FontVariation_ik8t4")
 theme_override_font_sizes/font_size = 50
